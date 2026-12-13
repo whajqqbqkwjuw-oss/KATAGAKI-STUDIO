@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KATAGAKI STUDIO v2.0.1 — Music Lyric Video Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Fira+Code:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'Source Code Pro', 'monospace'],
+          },
+          colors: {
+            studio: {
+              black: '#000000',
+              panel: '#0a0b0f',
+              card: '#11131a',
+              elevated: '#171a24',
+              border: '#232838',
+              cyan: '#22d3ee',
+              blue: '#3b82f6',
+              purple: '#a855f7',
+              pink: '#ec4899',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & studio polish */
+    html, body {
+      background-color: #050608;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle glass & neon accents */
+    .glass-panel {
+      background: rgba(14, 16, 23, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(59, 130, 246, 0.16);
+    }
+
+    .neon-glow-blue {
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.18), 0 0 8px rgba(34, 211, 238, 0.12);
+    }
+
+    .neon-glow-purple {
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.18);
+    }
+
+    /* Custom range input */
+    input[type="range"] {
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090b10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23283a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #333b54;
+    }
+
+    /* Preview stage wrapper maintaining aspect ratio cleanly */
+    .preview-stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      margin: 0 auto;
+      background: #000000;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.12);
+    }
+
+    .preview-stage-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#050608] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast / Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 h-16 glass-panel border-b border-slate-800/80 px-3 sm:px-6 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="mobileMenuBtn" type="button" aria-label="Toggle Navigation"
+        class="lg:hidden p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 text-slate-200 transition active:scale-95">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/20 via-blue-600/30 to-purple-600/30 border border-cyan-400/40 flex items-center justify-center shrink-0">
+          <span class="font-mono font-bold text-sm text-cyan-300">&lt;/&gt;</span>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-sm sm:text-base text-white truncate">KATAGAKI STUDIO</span>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0">v2.0.1</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate hidden sm:block">Programming-Code Lyric Video Studio • Aldwin Padronia</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project Quick Name & Save Action -->
+    <div class="flex items-center gap-2">
+      <div class="hidden md:flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Project:</span>
+        <input id="headerProjectName" type="text" value="Untitled Lyric Project"
+          class="bg-transparent text-xs sm:text-sm font-medium text-white focus:outline-none w-40 lg:w-52" />
+      </div>
+
+      <button id="headerSaveBtn" type="button"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-lg shadow-blue-950/50 transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+        </svg>
+        <span>Save</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Shell: Mobile Backdrop + Sidebar + Content -->
+  <div class="flex-1 flex relative min-w-0">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/75 z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar"
+      class="fixed lg:sticky top-16 left-0 z-40 h-[calc(100vh-4rem)] w-64 shrink-0 glass-panel border-r border-slate-800/80 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 overflow-y-auto">
+      <div class="p-3 space-y-1">
+        <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">Workspace</div>
+        <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>📊</span><span>Dashboard</span>
+        </button>
+        <button data-nav="editor" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-blue-600/20 text-cyan-300 border border-cyan-500/30 transition text-left">
+          <span>🎬</span><span>Studio Editor</span>
+        </button>
+        <button data-nav="ai-lyrics" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>🤖</span><span>AI Lyrics Generator</span>
+        </button>
+        <button data-nav="lyrics-editor" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>✍️</span><span>Lyrics &amp; Timing Editor</span>
+        </button>
+        <button data-nav="visual-settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>🎨</span><span>Code Style &amp; Visuals</span>
+        </button>
+        <button data-nav="export" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>📤</span><span>Export Center</span>
+        </button>
+
+        <div class="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">Projects &amp; Info</div>
+        <button data-nav="projects" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>📁</span><span>Saved Projects</span>
+        </button>
+        <button data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>⚙️</span><span>Studio Settings</span>
+        </button>
+        <button data-nav="about" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>ℹ️</span><span>About</span>
+        </button>
+        <button data-nav="license" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left">
+          <span>📜</span><span>License &amp; Ownership</span>
+        </button>
+      </div>
+
+      <!-- Sidebar Footer Info -->
+      <div class="p-4 border-t border-slate-800/80 text-xs text-slate-400 space-y-1.5">
+        <div class="font-semibold text-slate-200">KATAGAKI STUDIO <span class="text-cyan-400 font-mono">v2.0.1</span></div>
+        <div>Owner &amp; Dev: <span class="text-slate-200">Aldwin Padronia</span></div>
+        <a href="https://www.facebook.com/katagaki.nnn" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 underline underline-offset-2 break-all">
+          <span>facebook.com/katagaki.nnn</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Content Area -->
+    <main class="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 max-w-[1600px] mx-auto w-full space-y-5">
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1: STUDIO EDITOR (Default Primary Workspace with Live Preview) -->
+      <!-- =================================================================== -->
+      <section id="view-editor" class="space-y-5">
+        <!-- Top Quick Toolbar -->
+        <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-2">
+              <span>🎵</span>
+              <span id="uploadAudioLabel">Upload Music (MP3 / WAV)</span>
+              <input id="audioFileInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" class="hidden" />
+            </label>
+
+            <button id="quickAiBtn" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 transition flex items-center gap-1.5">
+              <span>🤖</span><span>Generate Lyrics with AI</span>
+            </button>
+
+            <button id="resetReferenceBtn" type="button"
+              class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              Reset to Reference Preset
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs">
+            <span id="audioMetaBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 font-mono truncate max-w-[220px]">
+              No audio loaded
+            </span>
+            <button data-nav="export" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 transition">
+              Export Video
+            </button>
+          </div>
+        </div>
+
+        <!-- Timestamp Warning Banner (shown only when validation issues exist) -->
+        <div id="syncWarningBanner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/40 p-3.5 text-amber-200 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div id="syncWarningText" class="space-y-0.5"></div>
+          <button data-nav="lyrics-editor" type="button"
+            class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold text-xs shrink-0 self-start sm:self-center">
+            Fix Timestamps
+          </button>
+        </div>
+
+        <!-- Main 12-Col Grid: Left Preview & Master Playback, Right Code Style & Quick Lyrics -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+          <!-- Left Column: Live Lyric Video Preview + Master Audio Clock Controls (5 cols) -->
+          <div class="xl:col-span-5 space-y-4">
+            <div class="glass-panel rounded-2xl p-4 space-y-3 neon-glow-blue">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-300">Live Lyric Video Preview</h2>
+                  <p class="text-[11px] text-slate-400">Synced to audio playback clock • Clean export output (no UI/watermarks)</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <select id="previewAspectSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200">
+                    <option value="9:16" selected>9:16 (1080×1920)</option>
+                    <option value="16:9">16:9 (1920×1080)</option>
+                    <option value="1:1">1:1 (1080×1080)</option>
+                  </select>
+                  <select id="previewScaleSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200">
+                    <option value="0.5" selected>Fast Preview (0.5x)</option>
+                    <option value="0.75"> Crisp Preview (0.75x)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Canvas Container -->
+              <div id="previewStageWrap" class="preview-stage-wrap aspect-[9/16]">
+                <canvas id="lyricCanvas"></canvas>
+              </div>
+
+              <!-- Master Audio Transport & Seek Bar -->
+              <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between text-xs font-mono text-slate-300">
+                  <span id="currentTimeDisplay">00:00.00</span>
+                  <span id="activeLyricStatus" class="text-cyan-400 truncate max-w-[180px] text-center">Idle</span>
+                  <span id="totalDurationDisplay">00:00.00</span>
+                </div>
+
+                <input id="seekSlider" type="range" min="0" max="100" step="0.01" value="0" class="w-full h-2 rounded-lg bg-slate-800" />
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div class="flex items-center gap-2">
+                    <button id="playPauseBtn" type="button"
+                      class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition active:scale-95 flex items-center gap-1.5">
+                      <span id="playPauseIcon">▶</span>
+                      <span id="playPauseLabel">Play</span>
+                    </button>
+
+                    <button id="restartBtn" type="button"
+                      class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95">
+                      ⏮ Restart
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-3 text-xs">
+                    <label class="flex items-center gap-1.5 text-slate-300">
+                      <span>Vol</span>
+                      <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.85" class="w-16" />
+                    </label>
+
+                    <label class="flex items-center gap-1 text-slate-300">
+                      <span>Speed</span>
+                      <select id="speedSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs text-cyan-300 font-mono">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1" selected>1.0x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Instant Code Style Selector + Inline Lyric Lines & Timeline (7 cols) -->
+          <div class="xl:col-span-7 space-y-4">
+            <!-- Instant Code Style Selector Panel -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold uppercase tracking-wider text-purple-300">Code Style Selector (Instant Switch)</h2>
+                  <p class="text-[11px] text-slate-400">Switches syntax formatting immediately while keeping lyrics, timestamps, and master audio sync intact.</p>
+                </div>
+                <button id="resetCodeStyleBtn" type="button"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                  Reset to Default Code Style
+                </button>
+              </div>
+
+              <!-- 10 Built-in Styles + Custom Style Grid -->
+              <div id="codeStyleGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1"></div>
+
+              <!-- Custom Code Template Editor -->
+              <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-cyan-300">Custom Code Template (Use <code class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">{{LYRIC}}</code> placeholder)</span>
+                  <button id="applyCustomTemplateBtn" type="button"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/40 transition">
+                    Apply &amp; Save Custom Style
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input id="customStyleNameInput" type="text" placeholder="Template Name (e.g. My Rust Macro)"
+                    class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400" />
+                  <textarea id="customTemplateTextarea" rows="2" placeholder='await sing("{{LYRIC}}");'
+                    class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-cyan-200 focus:outline-none focus:border-cyan-400"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Synchronized Lyric Lines Quick List -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-300">Synchronized Lyric Sequence</h2>
+                  <p class="text-[11px] text-slate-400">Click any line to seek audio to its start time, or open full editor to paste/edit/AI-transcribe.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button data-nav="ai-lyrics" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600/20 text-purple-200 border border-purple-500/30 hover:bg-purple-600/30">
+                    AI Transcribe
+                  </button>
+                  <button data-nav="lyrics-editor" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600/20 text-cyan-200 border border-blue-500/30 hover:bg-blue-600/30">
+                    Edit Lyrics &amp; Timestamps
+                  </button>
+                </div>
+              </div>
+
+              <div id="studioLyricList" class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+                <!-- Populated dynamically; empty prompt if no lyrics yet -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 2: DASHBOARD                                                 -->
+      <!-- =================================================================== -->
+      <section id="view-dashboard" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 neon-glow-purple">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              KATAGAKI STUDIO • v2.0.1
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white">Cinematic Programming-Code Lyric Video Studio</h1>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-2xl">
+              Upload your song, transcribe or paste timestamped lyrics, switch code syntax styles live, synchronize strictly to the master audio clock, and export clean 9:16 code lyric videos with zero watermarks.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="dashNewProjectBtn" type="button"
+              class="px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 transition">
+              + Create New Project
+            </button>
+            <button data-nav="editor" type="button"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+              Open Studio Editor
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Stats & Shortcuts -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Active Audio Track</div>
+            <div id="dashAudioName" class="text-sm font-bold text-white mt-1 truncate">None uploaded</div>
+            <div id="dashAudioDur" class="text-xs font-mono text-cyan-400 mt-0.5">00:00.00</div>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Synchronized Lyric Lines</div>
+            <div id="dashLyricCount" class="text-2xl font-extrabold text-purple-300 mt-1">0</div>
+            <div class="text-xs text-slate-400 mt-0.5">Master clock synced</div>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Active Code Style</div>
+            <div id="dashCodeStyle" class="text-sm font-bold text-cyan-300 mt-1 truncate">Async Sing Style</div>
+            <div class="text-xs text-slate-400 mt-0.5">Reference 9:16 composition</div>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Saved Projects</div>
+            <div id="dashSavedCount" class="text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+            <div class="text-xs text-slate-400 mt-0.5">Stored in browser</div>
+          </div>
+        </div>
+
+        <!-- Recent Projects Preview on Dashboard -->
+        <div class="glass-panel rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-white">Recent Projects</h2>
+            <button data-nav="projects" type="button" class="text-xs text-cyan-400 hover:underline">Manage All Projects →</button>
+          </div>
+          <div id="dashRecentProjects" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 3: AI LYRICS GENERATOR                                        -->
+      <!-- =================================================================== -->
+      <section id="view-ai-lyrics" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">AI Automatic Lyrics Generator</h1>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Transcribe uploaded music into lyric lines and timestamps using a configured speech-to-text / Whisper-compatible transcription endpoint. No fake or hardcoded lyrics are ever generated.
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-mono bg-purple-500/15 text-purple-300 border border-purple-500/30">
+              Real Engine Only
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-300">Transcription Language</label>
+              <select id="aiLanguageSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="auto" selected>Auto Detect</option>
+                <option value="en">English</option>
+                <option value="tl">Filipino / Tagalog</option>
+                <option value="es">Spanish</option>
+                <option value="ja">Japanese</option>
+                <option value="ko">Korean</option>
+                <option value="other">Other (Supported by Endpoint)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-300">Vocal Mode</label>
+              <select id="aiVocalModeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="original" selected>Original Audio Mode</option>
+                <option value="vocal-enhanced">Vocal-Enhanced Hint (Sent to Endpoint)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-300">Uploaded Audio Status</label>
+              <div id="aiAudioStatusBox" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 truncate">
+                No audio file uploaded
+              </div>
+            </div>
+          </div>
+
+          <!-- Endpoint Configuration (Stored locally in user's browser; never hardcoded) -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">Transcription Endpoint Configuration (Optional / Local Browser)</div>
+            <p class="text-xs text-slate-400">
+              To run real AI speech/singing transcription without exposing private keys in source code, point to your backend proxy or Whisper-compatible API endpoint (accepting <code class="text-cyan-300">multipart/form-data</code> with <code class="text-cyan-300">file</code> and <code class="text-cyan-300">language</code>, returning JSON with <code class="text-cyan-300">segments</code> or <code class="text-cyan-300">text</code>). Leave blank if unconfigured—KATAGAKI STUDIO will display a clear setup message rather than inventing fake lyrics.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Transcription API Endpoint URL</label>
+                <input id="aiEndpointInput" type="url" placeholder="https://your-backend.example.com/api/transcribe"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Bearer Token / API Key (Stored locally in this browser only)</label>
+                <input id="aiApiKeyInput" type="password" placeholder="Optional — leave empty if backend handles auth"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Generate Button & Real Progress -->
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="generateAiLyricsBtn" type="button"
+              class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white shadow-lg transition active:scale-95">
+              GENERATE LYRICS WITH AI
+            </button>
+            <span id="aiProgressText" class="text-xs font-mono text-slate-400">Ready</span>
+          </div>
+
+          <div id="aiProgressBarWrap" class="hidden w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+            <div id="aiProgressBarFill" class="bg-gradient-to-r from-purple-500 to-cyan-400 h-full w-0 transition-all duration-200"></div>
+          </div>
+
+          <div id="aiErrorBox" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/40 p-3.5 text-xs sm:text-sm text-rose-200"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 4: LYRICS & TIMING EDITOR                                      -->
+      <!-- =================================================================== -->
+      <section id="view-lyrics-editor" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">Lyrics &amp; Timestamp Synchronization Editor</h1>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Paste raw or <code class="text-cyan-300">[MM:SS.ms]</code> timestamped lyrics, edit line-by-line timing, audition each line's audio segment, and validate chronological sync.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="estimateTimingBtn" type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition">
+                Estimate Even Timing (Initial Draft Only)
+              </button>
+              <button id="clearLyricsBtn" type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 transition">
+                Clear All Lines
+              </button>
+            </div>
+          </div>
+
+          <!-- Bulk Paste / Import Box -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-cyan-300">
+              Paste Lyrics (Supports plain lines or [MM:SS.ms] / seconds timestamps)
+            </label>
+            <textarea id="bulkLyricsTextarea" rows="5" placeholder="[00:05.00] First lyric line&#10;[00:09.50] Second lyric line&#10;Third lyric line without timestamp"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-cyan-400"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Parsing imports lines into the synchronized timeline below without altering your confirmed timestamps unless you edit them.</span>
+              <button id="importBulkLyricsBtn" type="button"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+                Load Lines into Timeline
+              </button>
+            </div>
+          </div>
+
+          <!-- Validation Status Box -->
+          <div id="editorValidationBox" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300">
+            Validation status will appear here.
+          </div>
+
+          <!-- Individual Lyric Line Rows -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Line-by-Line Timeline</span>
+              <button id="addLyricLineBtn" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/40 transition">
+                + Add Line
+              </button>
+            </div>
+            <div id="lyricEditorRows" class="space-y-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 5: CODE STYLE & VISUAL CUSTOMIZATION                           -->
+      <!-- =================================================================== -->
+      <section id="view-visual-settings" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">Code Style &amp; Visual Reference Settings</h1>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Customize typography, perspective, highlight bar, blur, and reflection while preserving the reference composition.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="visualResetCodeBtn" type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">
+                Reset to Default Code Style
+              </button>
+              <button id="visualResetRefBtn" type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/40">
+                Reset to Reference Preset
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+            <!-- Typography & Layout -->
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-3">
+              <h2 class="font-bold uppercase tracking-wider text-cyan-300">Text &amp; Layout</h2>
+
+              <div>
+                <label class="block text-slate-300 mb-1">Monospace Font Family</label>
+                <select id="cfgFontFamily" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                  <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+                  <option value="'Fira Code', monospace">Fira Code</option>
+                  <option value="'Source Code Pro', monospace">Source Code Pro</option>
+                  <option value="monospace">System Monospace</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Font Size (1080p base)</span><span id="valFontSize" class="font-mono text-cyan-300"></span></label>
+                <input id="cfgFontSize" type="range" min="18" max="44" step="1" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Line Spacing</span><span id="valLineHeight" class="font-mono text-cyan-300"></span></label>
+                <input id="cfgLineHeight" type="range" min="1.15" max="1.9" step="0.05" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Visible Surrounding Lines</span><span id="valVisibleLines" class="font-mono text-cyan-300"></span></label>
+                <input id="cfgVisibleLines" type="range" min="1" max="5" step="1" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Group Vertical Position (%)</span><span id="valGroupY" class="font-mono text-cyan-300"></span></label>
+                <input id="cfgGroupY" type="range" min="35" max="78" step="1" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Perspective, Highlight & Typing -->
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-3">
+              <h2 class="font-bold uppercase tracking-wider text-purple-300">Perspective &amp; Typing</h2>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Subtle Rotation (deg)</span><span id="valRotation" class="font-mono text-purple-300"></span></label>
+                <input id="cfgRotation" type="range" min="-15" max="15" step="0.5" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Horizontal Skew / Slant (deg)</span><span id="valSkewX" class="font-mono text-purple-300"></span></label>
+                <input id="cfgSkewX" type="range" min="-20" max="20" step="0.5" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Highlight Bar Opacity</span><span id="valHighlightAlpha" class="font-mono text-purple-300"></span></label>
+                <input id="cfgHighlightAlpha" type="range" min="0" max="0.65" step="0.02" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Typing Speed (chars / sec)</span><span id="valTypingSpeed" class="font-mono text-purple-300"></span></label>
+                <input id="cfgTypingSpeed" type="range" min="8" max="60" step="1" class="w-full" />
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-slate-300">Show Typing Cursor</span>
+                <input id="cfgShowCursor" type="checkbox" class="w-4 h-4 accent-cyan-400" />
+              </div>
+            </div>
+
+            <!-- Blur, Glow, Reflection & Colors -->
+            <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-3">
+              <h2 class="font-bold uppercase tracking-wider text-pink-300">Blur, Reflection &amp; Palette</h2>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Surrounding Blur (px)</span><span id="valBlur" class="font-mono text-pink-300"></span></label>
+                <input id="cfgBlur" type="range" min="0" max="10" step="0.5" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Subtle Glow (px)</span><span id="valGlow" class="font-mono text-pink-300"></span></label>
+                <input id="cfgGlow" type="range" min="0" max="18" step="1" class="w-full" />
+              </div>
+
+              <div>
+                <label class="flex justify-between text-slate-300 mb-1"><span>Reflection Opacity</span><span id="valReflectionAlpha" class="font-mono text-pink-300"></span></label>
+                <input id="cfgReflectionAlpha" type="range" min="0" max="0.6" step="0.02" class="w-full" />
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-1">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Keyword</label>
+                  <input id="cfgColKeyword" type="color" class="w-full h-7 rounded bg-slate-900 border border-slate-700 cursor-pointer" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Function</label>
+                  <input id="cfgColFunc" type="color" class="w-full h-7 rounded bg-slate-900 border border-slate-700 cursor-pointer" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Lyric Str</label>
+                  <input id="cfgColString" type="color" class="w-full h-7 rounded bg-slate-900 border border-slate-700 cursor-pointer" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 6: EXPORT CENTER                                               -->
+      <!-- =================================================================== -->
+      <section id="view-export" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-white">Video Export Center</h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Renders the synchronized code lyric video + uploaded audio via Canvas, Web Audio API, and MediaRecorder. Exported videos contain <strong class="text-emerald-300">only</strong> your audio, lyrics, code style, and visual settings—never studio branding, owner name, links, or UI panels.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-300 mb-1">Aspect Ratio &amp; Resolution</label>
+              <select id="exportRatioSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                <option value="9:16" selected>9:16 Vertical (1080 × 1920)</option>
+                <option value="16:9">16:9 Horizontal (1920 × 1080)</option>
+                <option value="1:1">1:1 Square (1080 × 1080)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-300 mb-1">Frame Rate</label>
+              <select id="exportFpsSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                <option value="30" selected>30 FPS (Recommended Mobile/Web)</option>
+                <option value="60">60 FPS (Smooth Motion)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-300 mb-1">Container Format</label>
+              <select id="exportMimeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                <option value="auto" selected>Auto Best Supported (WebM / MP4)</option>
+                <option value="video/webm;codecs=vp9,opus">WebM (VP9 + Opus)</option>
+                <option value="video/webm;codecs=vp8,opus">WebM (VP8 + Opus)</option>
+                <option value="video/mp4">MP4 (If Browser Supported)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="startExportBtn" type="button"
+              class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 transition active:scale-95">
+              Start Video Export
+            </button>
+            <button id="cancelExportBtn" type="button" disabled
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 text-slate-400 border border-slate-700 disabled:opacity-40">
+              Cancel Export
+            </button>
+            <span id="exportStatusLabel" class="text-xs font-mono text-slate-300">Idle</span>
+          </div>
+
+          <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+            <div id="exportProgressBar" class="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 h-full w-0 transition-all duration-150"></div>
+          </div>
+
+          <div id="exportErrorBox" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/40 p-3.5 text-xs sm:text-sm text-rose-200"></div>
+
+          <div id="exportResultBox" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/40 p-4 space-y-3">
+            <div class="text-sm font-bold text-emerald-300">Export Complete!</div>
+            <video id="exportedVideoPlayer" controls class="w-full max-w-xs rounded-xl bg-black border border-slate-800"></video>
+            <div>
+              <a id="downloadExportLink" download="katagaki-lyric-video.webm"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition">
+                ⬇ Download Exported Video
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 7: SAVED PROJECTS                                              -->
+      <!-- =================================================================== -->
+      <section id="view-projects" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">Saved Projects &amp; JSON Backup</h1>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Projects save lyrics, timestamps, code styles, custom templates, and visual settings in your browser. Note: Because this runs client-side without a remote media server, please re-select your local MP3/WAV audio file after a full page reload if needed.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="projNewBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400">+ New Project</button>
+              <button id="exportJsonBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Export JSON</button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-600/20 text-purple-200 border border-purple-500/40 hover:bg-purple-600/30">
+                <span>Import JSON</span>
+                <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="projectsListGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 8: STUDIO SETTINGS                                             -->
+      <!-- =================================================================== -->
+      <section id="view-settings" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <h1 class="text-lg sm:text-xl font-extrabold text-white">KATAGAKI STUDIO v2.0.1 Settings</h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Configure default project behavior and local browser storage preferences.
+          </p>
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+              <div>
+                <div class="font-semibold text-white">Auto-Save on Project Edits</div>
+                <div class="text-xs text-slate-400">Automatically persist lyrics, code style, and visual settings to browser storage.</div>
+              </div>
+              <input id="cfgAutoSave" type="checkbox" checked class="w-4 h-4 accent-cyan-400" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 9: ABOUT PAGE                                                  -->
+      <!-- =================================================================== -->
+      <section id="view-about" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400/25 to-purple-600/30 border border-cyan-400/40 flex items-center justify-center font-mono font-bold text-lg text-cyan-300">
+              &lt;/&gt;
+            </div>
+            <div>
+              <h1 class="text-xl font-extrabold text-white">KATAGAKI STUDIO</h1>
+              <div class="text-xs font-mono text-cyan-400">Version v2.0.1</div>
+            </div>
+          </div>
+
+          <p class="text-sm text-slate-300 leading-relaxed">
+            KATAGAKI STUDIO is a cinematic music lyric video creation platform built with HTML5, CSS3, Vanilla JavaScript, Canvas API, Web Audio API, and MediaRecorder, designed to render programming-code lyric animations synchronized to a master audio playback clock.
+          </p>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-1.5 text-xs sm:text-sm">
+            <div><span class="text-slate-400">Official Owner &amp; Developer:</span> <span class="font-semibold text-white">Aldwin Padronia</span></div>
+            <div>
+              <span class="text-slate-400">Official Facebook:</span>
+              <a href="https://www.facebook.com/katagaki.nnn" target="_blank" rel="noopener noreferrer"
+                class="text-cyan-400 hover:text-cyan-300 underline underline-offset-2 ml-1">
+                https://www.facebook.com/katagaki.nnn
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 10: LICENSE & OWNERSHIP PAGE                                   -->
+      <!-- =================================================================== -->
+      <section id="view-license" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <h1 class="text-xl font-extrabold text-white">License &amp; Ownership</h1>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-1.5 text-xs sm:text-sm">
+            <div><span class="text-slate-400">Project Name:</span> <span class="font-semibold text-white">KATAGAKI STUDIO</span></div>
+            <div><span class="text-slate-400">Version:</span> <span class="font-mono text-cyan-300">v2.0.1</span></div>
+            <div><span class="text-slate-400">Official Owner:</span> <span class="font-semibold text-white">Aldwin Padronia</span></div>
+            <div><span class="text-slate-400">Developer:</span> <span class="font-semibold text-white">Aldwin Padronia</span></div>
+            <div>
+              <span class="text-slate-400">Official Facebook:</span>
+              <a href="https://www.facebook.com/katagaki.nnn" target="_blank" rel="noopener noreferrer"
+                class="text-cyan-400 hover:text-cyan-300 underline underline-offset-2 ml-1">
+                https://www.facebook.com/katagaki.nnn
+              </a>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-200">
+            <strong>Notice:</strong> This application does not claim any government copyright registration certificates, trademark registrations, or fake/generated commercial license keys. Editable license terms are provided below for your project records.
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Editable License Terms</label>
+            <textarea id="editableLicenseTerms" rows="8"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-400"></textarea>
+            <div class="flex justify-end pt-1">
+              <button id="saveLicenseTermsBtn" type="button"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+                Save License Terms
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT — ARCHITECTURE, SYNC, CANVAS ENGINE & EXPORT   -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. BUILT-IN PROGRAMMING CODE STYLES (10 Ready-Made Styles)
+       * ------------------------------------------------------------------- */
+      const BUILT_IN_CODE_STYLES = [
+        {
+          id: 'async-sing',
+          name: 'Async Sing Style',
+          template: 'await sing("{{LYRIC}}");',
+          kind: 'await-call',
+          kw: 'await',
+          fn: 'sing'
+        },
+        {
+          id: 'return-style',
+          name: 'Return Style',
+          template: 'return("{{LYRIC}}");',
+          kind: 'return-call',
+          kw: 'return',
+          fn: ''
+        },
+        {
+          id: 'console-log',
+          name: 'Console Log Style',
+          template: 'console.log("{{LYRIC}}");',
+          kind: 'member-call',
+          kw: '',
+          fn: 'console.log'
+        },
+        {
+          id: 'print-style',
+          name: 'Print Style',
+          template: 'print("{{LYRIC}}")',
+          kind: 'plain-call',
+          kw: '',
+          fn: 'print'
+        },
+        {
+          id: 'const-lyric',
+          name: 'Const Lyric Style',
+          template: 'const lyric = "{{LYRIC}}";',
+          kind: 'assign',
+          kw: 'const',
+          fn: 'lyric'
+        },
+        {
+          id: 'let-lyric',
+          name: 'Let Lyric Style',
+          template: 'let lyric = "{{LYRIC}}";',
+          kind: 'assign',
+          kw: 'let',
+          fn: 'lyric'
+        },
+        {
+          id: 'echo-style',
+          name: 'Echo Style',
+          template: 'echo "{{LYRIC}}"',
+          kind: 'echo',
+          kw: 'echo',
+          fn: ''
+        },
+        {
+          id: 'function-style',
+          name: 'Function Style',
+          template: 'function sing() { return "{{LYRIC}}"; }',
+          kind: 'fn-block',
+          kw: 'function',
+          fn: 'sing'
+        },
+        {
+          id: 'await-play',
+          name: 'Await Play Style',
+          template: 'await play("{{LYRIC}}");',
+          kind: 'await-call',
+          kw: 'await',
+          fn: 'play'
+        },
+        {
+          id: 'typewriter-style',
+          name: 'Typewriter Style',
+          template: 'type("{{LYRIC}}");',
+          kind: 'plain-call',
+          kw: '',
+          fn: 'type'
+        }
+      ];
+
+      /* -------------------------------------------------------------------
+       * 2. DEFAULT REFERENCE PRESET & STATE
+       * ------------------------------------------------------------------- */
+      function createReferenceVisualConfig() {
+        return {
+          codeStyleId: 'async-sing',
+          customStyleName: 'Custom Code Style',
+          customTemplate: 'await sing("{{LYRIC}}");',
+          fontFamily: "'JetBrains Mono', monospace",
+          fontSize: 28,          // Base font size at 1080p width
+          lineHeight: 1.45,
+          visibleSurrounding: 2, // Lines above & below active line
+          groupYRatio: 0.58,     // Middle-to-lower region with generous negative space
+          rotationDeg: -2.5,     // Subtle diagonal slant matching reference
+          skewXDeg: -6.0,        // Controlled perspective slant
+          highlightAlpha: 0.22,  // Subtle dark translucent bar behind active line
+          typingSpeed: 24,       // Characters per second
+          showCursor: true,
+          blurPx: 2.8,           // Progressive blur on surrounding lines
+          glowPx: 5,             // Restrained neon glow
+          reflectionAlpha: 0.22, // Subtle mirrored reflection fading into black
+          aspectRatio: '9:16',
+          colors: {
+            keyword: '#c084fc',    // Purple
+            func: '#22d3ee',       // Electric cyan / blue
+            string: '#fb923c',     // Warm orange / lyric string
+            punct: '#e2e8f0',      // Crisp white/light-gray punctuation
+            secondary: '#f472b6',  // Magenta / pink accent
+            green: '#34d399',      // Green / turquoise accent
+            yellow: '#facc15',     // Yellow accent
+            highlightBg: 'rgba(148, 163, 184, 0.16)',
+            cursor: '#ffffff',
+            background: '#000000'
+          }
+        };
+      }
+
+      const DEFAULT_LICENSE_TEXT = `KATAGAKI STUDIO v2.0.1 — License Terms
+
+Owner & Developer: Aldwin Padronia
+Official Facebook: https://www.facebook.com/katagaki.nnn
+
+1. You may create, preview, and export music lyric videos using KATAGAKI STUDIO v2.0.1 for personal or creative projects.
+2. You retain full ownership and responsibility over the audio tracks, lyrics, and media you import into the studio.
+3. Exported videos are generated without studio watermarks, developer credits, or version overlays.
+4. You may edit these license terms to fit your own workflow or distribution needs.`;
+
+      const state = {
+        activeView: 'editor',
+        projectId: 'proj_' + Date.now(),
+        projectName: 'Untitled Lyric Project',
+        lyrics: [], // Array of { id, start, end, text } — starts empty (never hardcoded dummy lyrics)
+        visual: createReferenceVisualConfig(),
+        savedCustomTemplates: [], // { name, template }
+        projects: [],
+        licenseTerms: DEFAULT_LICENSE_TEXT,
+        autoSave: true,
+        aiEndpoint: '',
+        aiApiKey: '',
+        previewScale: 0.5,
+        isExporting: false,
+        exportAbortController: null
+      };
+
+      /* -------------------------------------------------------------------
+       * 3. MASTER AUDIO ENGINE (Single Master Playback Clock)
+       * ------------------------------------------------------------------- */
+      const audioEl = new Audio();
+      audioEl.preload = 'metadata';
+      audioEl.crossOrigin = 'anonymous';
+
+      let audioObjectUrl = null;
+      let audioMeta = {
+        name: '',
+        duration: 0,
+        size: 0
+      };
+
+      // Reusable Web Audio nodes for live/export routing
+      let audioCtx = null;
+      let audioSourceNode = null;
+      let audioGainNode = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!audioSourceNode && audioCtx) {
+          try {
+            audioSourceNode = audioCtx.createMediaElementSource(audioEl);
+            audioGainNode = audioCtx.createGain();
+            audioGainNode.gain.value = audioEl.volume;
+            audioSourceNode.connect(audioGainNode);
+            audioGainNode.connect(audioCtx.destination);
+          } catch (e) {
+            // Already connected or restricted
+          }
+        }
+        return audioCtx;
+      }
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        const wholeSec = Math.floor(rem);
+        const ms = Math.floor((rem - wholeSec) * 100);
+        return `${String(mins).padStart(2, '0')}:${String(wholeSec).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+      }
+
+      function parseTimestampInput(raw) {
+        if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, raw);
+        const str = String(raw || '').trim();
+        if (!str) return null;
+        // [MM:SS.ms] or MM:SS.ms or MM:SS
+        const mmss = str.match(/^\[?(\d{1,3}):([0-5]?\d)(?:\.(\d{1,3}))?\]?$/);
+        if (mmss) {
+          const m = parseInt(mmss[1], 10);
+          const s = parseInt(mmss[2], 10);
+          const frac = mmss[3] ? parseInt(mmss[3].padEnd(3, '0'), 10) / 1000 : 0;
+          return m * 60 + s + frac;
+        }
+        const num = Number(str.replace(/^\[|\]$/g, ''));
+        return Number.isFinite(num) && num >= 0 ? num : null;
+      }
+
+      /* -------------------------------------------------------------------
+       * 4. TOAST NOTIFICATIONS (No alert() or confirm())
+       * ------------------------------------------------------------------- */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const palette = {
+          info: 'bg-slate-900/95 border-cyan-500/40 text-cyan-200',
+          success: 'bg-slate-900/95 border-emerald-500/40 text-emerald-200',
+          warning: 'bg-slate-900/95 border-amber-500/40 text-amber-200',
+          error: 'bg-slate-900/95 border-rose-500/40 text-rose-200'
+        };
+        el.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-xl transition-all duration-200 ${palette[type] || palette.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3400);
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. TIMESTAMP & SYNCHRONIZATION VALIDATION
+       * ------------------------------------------------------------------- */
+      function validateLyricsTimeline() {
+        const issues = [];
+        const dur = audioMeta.duration || 0;
+
+        for (let i = 0; i < state.lyrics.length; i++) {
+          const item = state.lyrics[i];
+          const label = `Line #${i + 1}`;
+          if (!item.text || !item.text.trim()) {
+            issues.push(`${label}: Missing lyric text.`);
+          }
+          if (!Number.isFinite(item.start) || item.start < 0) {
+            issues.push(`${label}: Invalid or missing start timestamp.`);
+          }
+          if (Number.isFinite(item.end) && item.end < item.start) {
+            issues.push(`${label}: End time (${item.end.toFixed(2)}s) is earlier than start time (${item.start.toFixed(2)}s).`);
+          }
+          if (dur > 0 && Number.isFinite(item.start) && item.start > dur + 0.05) {
+            issues.push(`${label}: Start time (${item.start.toFixed(2)}s) exceeds audio duration (${dur.toFixed(2)}s).`);
+          }
+          if (i > 0) {
+            const prev = state.lyrics[i - 1];
+            if (Number.isFinite(prev.start) && Number.isFinite(item.start) && item.start < prev.start) {
+              issues.push(`${label}: Out of chronological order (${item.start.toFixed(2)}s after ${prev.start.toFixed(2)}s).`);
+            }
+            if (Number.isFinite(prev.end) && Number.isFinite(item.start) && item.start < prev.end - 0.01) {
+              issues.push(`${label}: Overlaps previous lyric end (${prev.end.toFixed(2)}s).`);
+            }
+          }
+        }
+
+        const banner = document.getElementById('syncWarningBanner');
+        const bannerText = document.getElementById('syncWarningText');
+        const editorBox = document.getElementById('editorValidationBox');
+
+        if (issues.length > 0) {
+          banner.classList.remove('hidden');
+          bannerText.innerHTML = `<div class="font-bold">Timestamp / Sequence Warning (${issues.length}):</div><div>${issues.slice(0, 3).join(' • ')}${issues.length > 3 ? ' ...' : ''}</div>`;
+          editorBox.className = 'rounded-xl bg-amber-500/10 border border-amber-500/40 p-3 text-xs text-amber-200 space-y-1';
+          editorBox.innerHTML = `<div class="font-bold">Detected ${issues.length} Timeline Issue(s):</div>` + issues.map(x => `<div>• ${escapeHtml(x)}</div>`).join('');
+        } else {
+          banner.classList.add('hidden');
+          editorBox.className = 'rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-200';
+          editorBox.textContent = state.lyrics.length > 0
+            ? `All ${state.lyrics.length} lyric lines passed chronological & timestamp validation.`
+            : 'No lyric lines loaded yet. Paste lyrics, add lines, or use AI Lyrics Generator.';
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. MASTER CLOCK LYRIC STATE COMPUTATION (Preview & Export Share This)
+       * ------------------------------------------------------------------- */
+      /**
+       * Given an exact master audio playback time `currentTime` (in seconds),
+       * computes which lyric line is active (if any), its typing character count,
+       * and surrounding lines — strictly derived from the audio clock.
+       */
+      function computeSyncStateAtTime(currentTime) {
+        const lines = state.lyrics;
+        if (!lines || lines.length === 0) {
+          return { activeIndex: -1, typedChars: 0, activeText: '' };
+        }
+
+        let activeIndex = -1;
+        for (let i = 0; i < lines.length; i++) {
+          const item = lines[i];
+          const start = Number.isFinite(item.start) ? item.start : 0;
+          const nextStart = (i + 1 < lines.length && Number.isFinite(lines[i + 1].start))
+            ? lines[i + 1].start
+            : Infinity;
+          const end = (Number.isFinite(item.end) && item.end > start)
+            ? Math.min(item.end, nextStart)
+            : nextStart;
+
+          if (currentTime >= start && currentTime < end) {
+            activeIndex = i;
+            break;
+          }
+        }
+
+        if (activeIndex === -1) {
+          return { activeIndex: -1, typedChars: 0, activeText: '' };
+        }
+
+        const activeItem = lines[activeIndex];
+        const elapsedSinceStart = Math.max(0, currentTime - (activeItem.start || 0));
+        const cps = Math.max(1, Number(state.visual.typingSpeed) || 24);
+        const fullLyric = activeItem.text || '';
+        const typedChars = Math.min(fullLyric.length, Math.floor(elapsedSinceStart * cps));
+
+        return {
+          activeIndex,
+          typedChars,
+          activeText: fullLyric
+        };
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. CODE STYLE FORMATTING & SYNTAX TOKENS
+       * ------------------------------------------------------------------- */
+      function getActiveCodeTemplate() {
+        if (state.visual.codeStyleId === 'custom') {
+          return state.visual.customTemplate || 'await sing("{{LYRIC}}");';
+        }
+        const found = BUILT_IN_CODE_STYLES.find(s => s.id === state.visual.codeStyleId);
+        return found ? found.template : 'await sing("{{LYRIC}}");';
+      }
+
+      function getActiveCodeStyleLabel() {
+        if (state.visual.codeStyleId === 'custom') {
+          return state.visual.customStyleName || 'Custom Code Style';
+        }
+        const found = BUILT_IN_CODE_STYLES.find(s => s.id === state.visual.codeStyleId);
+        return found ? found.name : 'Async Sing Style';
+      }
+
+      /**
+       * Builds syntax-colored tokens for a lyric line using the active code template.
+       * When `typedChars` is provided (for active line), only `typedChars` of the lyric
+       * are revealed, and `cursorAtEnd` indicates whether to draw the slim cursor.
+       */
+      function buildSyntaxTokens(lyricText, typedChars = null, isActive = false) {
+        const template = getActiveCodeTemplate();
+        const shownLyric = (isActive && typeof typedChars === 'number')
+          ? lyricText.slice(0, typedChars)
+          : lyricText;
+
+        const placeholder = '{{LYRIC}}';
+        const idx = template.indexOf(placeholder);
+        const prefix = idx >= 0 ? template.slice(0, idx) : template;
+        const suffix = idx >= 0 ? template.slice(idx + placeholder.length) : '';
+
+        const c = state.visual.colors;
+        const tokens = [];
+
+        // Tokenize prefix into keywords, identifiers/functions, and punctuation
+        if (prefix) {
+          const parts = prefix.split(/(\s+|[();=.,{}[\]]+)/).filter(Boolean);
+          for (const part of parts) {
+            if (/^\s+$/.test(part)) {
+              tokens.push({ text: part, color: c.punct });
+            } else if (/^(await|return|const|let|function|echo)$/.test(part)) {
+              tokens.push({ text: part, color: c.keyword });
+            } else if (/^[a-zA-Z_$][\w$.]*$/.test(part)) {
+              tokens.push({ text: part, color: c.func });
+            } else {
+              tokens.push({ text: part, color: c.punct });
+            }
+          }
+        }
+
+        // Lyric string token
+        tokens.push({
+          text: shownLyric,
+          color: c.string,
+          isLyricSegment: true,
+          showCursorAfter: Boolean(isActive && state.visual.showCursor)
+        });
+
+        // Tokenize suffix
+        if (suffix) {
+          const parts = suffix.split(/(\s+|[();=.,{}[\]]+)/).filter(Boolean);
+          for (const part of parts) {
+            if (/^\s+$/.test(part)) {
+              tokens.push({ text: part, color: c.punct });
+            } else if (/^(await|return|const|let|function|echo)$/.test(part)) {
+              tokens.push({ text: part, color: c.keyword });
+            } else {
+              tokens.push({ text: part, color: c.punct });
+            }
+          }
+        }
+
+        return tokens;
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. REFERENCE-STYLE CODE LYRIC CANVAS RENDERER (Preview & Export)
+       * ------------------------------------------------------------------- */
+      /**
+       * Renders a single frame onto `ctx` at logical resolution (`width` x `height`)
+       * using `playbackTime` (seconds) and `isPlaying` (for cursor blink animation).
+       * Strictly contains ONLY pure black background, compact multi-line code lyric
+       * composition, active highlight bar, typing cursor, progressive blur, and
+       * vertically flipped faded reflection. NO UI, watermarks, or owner info.
+       */
+      function renderLyricFrame(ctx, width, height, playbackTime, isPlaying) {
+        const v = state.visual;
+        const c = v.colors;
+
+        // 1. Pure black background
+        ctx.save();
+        ctx.filter = 'none';
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = c.background || '#000000';
+        ctx.fillRect(0, 0, width, height);
+
+        const lines = state.lyrics;
+        if (!lines || lines.length === 0) {
+          // Clean minimal prompt when no lyrics are entered yet
+          const scale = width / 1080;
+          ctx.font = `500 ${Math.round(22 * scale)}px ${v.fontFamily}`;
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('// Add or generate lyrics to begin', width * 0.5, height * 0.52);
+          ctx.restore();
+          return;
+        }
+
+        const sync = computeSyncStateAtTime(playbackTime);
+        const focusIndex = sync.activeIndex >= 0 ? sync.activeIndex : 0;
+        const surrounding = Math.max(1, Math.min(5, Number(v.visibleSurrounding) || 2));
+
+        const startIdx = Math.max(0, focusIndex - surrounding);
+        const endIdx = Math.min(lines.length - 1, focusIndex + surrounding);
+        const visibleSlice = [];
+        for (let i = startIdx; i <= endIdx; i++) {
+          visibleSlice.push({
+            index: i,
+            item: lines[i],
+            isActive: i === sync.activeIndex,
+            distance: Math.abs(i - focusIndex)
+          });
+        }
+
+        // Scale relative to 1080px reference width
+        const scale = width / 1080;
+        const fontPx = Math.max(12, Math.round((v.fontSize || 28) * scale));
+        const lineStep = fontPx * (v.lineHeight || 1.45);
+        const totalBlockHeight = visibleSlice.length * lineStep;
+
+        // Helper that draws the compact code composition at a given anchor Y
+        const drawCodeComposition = (anchorCenterY, isReflection) => {
+          ctx.save();
+          const cx = width * 0.5;
+          ctx.translate(cx, anchorCenterY);
+
+          if (isReflection) {
+            // Vertically flipped reflection directly beneath the code text
+            ctx.scale(1, -1);
+          }
+
+          // Subtle diagonal perspective & controlled slant
+          const rotRad = ((v.rotationDeg || 0) * Math.PI) / 180;
+          const skewRad = ((v.skewXDeg || 0) * Math.PI) / 180;
+          ctx.rotate(rotRad);
+          ctx.transform(1, 0, Math.tan(skewRad), 1, 0, 0);
+
+          ctx.font = `600 ${fontPx}px ${v.fontFamily}`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+
+          const maxTextWidth = Math.min(width * 0.84, 860 * scale);
+          const blockLeft = -maxTextWidth * 0.5;
+          const topY = -totalBlockHeight * 0.5 + lineStep * 0.5;
+
+          // Cursor blink phase tied to playbackTime (freezes when paused)
+          const cursorVisible = isPlaying
+            ? (Math.floor(playbackTime * 3.2) % 2 === 0)
+            : true;
+
+          visibleSlice.forEach((entry, rowIdx) => {
+            const y = topY + rowIdx * lineStep;
+            const dist = entry.distance;
+
+            // Active line highlight bar (subtle dark gray/charcoal horizontal bar)
+            if (entry.isActive && !isReflection && (v.highlightAlpha || 0) > 0) {
+              ctx.save();
+              ctx.filter = 'none';
+              ctx.shadowBlur = 0;
+              ctx.globalAlpha = v.highlightAlpha;
+              ctx.fillStyle = c.highlightBg || 'rgba(148, 163, 184, 0.16)';
+              const barH = lineStep * 0.92;
+              const barW = Math.min(width * 0.92, 940 * scale);
+              ctx.fillRect(-barW * 0.5, y - barH * 0.5, barW, barH);
+              ctx.restore();
+            }
+
+            // Blur & opacity hierarchy: active line sharp, surrounding lines progressively blurred
+            let lineAlpha = 1;
+            let blurAmount = 0;
+
+            if (isReflection) {
+              lineAlpha = entry.isActive ? (v.reflectionAlpha || 0.22) : (v.reflectionAlpha || 0.22) * 0.55;
+              blurAmount = (v.blurPx || 2.8) * (0.7 + dist * 0.45);
+            } else if (entry.isActive) {
+              lineAlpha = 1;
+              blurAmount = 0;
+            } else {
+              lineAlpha = Math.max(0.22, 0.65 - dist * 0.16);
+              blurAmount = Math.min(12, (v.blurPx || 2.8) * (0.55 + dist * 0.45));
+            }
+
+            ctx.save();
+            ctx.globalAlpha = lineAlpha;
+            ctx.filter = blurAmount > 0.1 ? `blur(${blurAmount.toFixed(1)}px)` : 'none';
+
+            const tokens = buildSyntaxTokens(
+              entry.item.text || '',
+              entry.isActive ? sync.typedChars : null,
+              entry.isActive
+            );
+
+            let cursorX = blockLeft;
+            ctx.textAlign = 'left';
+
+            for (const tok of tokens) {
+              if (!tok.text) continue;
+              ctx.fillStyle = tok.color || '#e2e8f0';
+              if (entry.isActive && (v.glowPx || 0) > 0 && !isReflection) {
+                ctx.shadowColor = tok.color || '#22d3ee';
+                ctx.shadowBlur = (v.glowPx || 5) * scale;
+              } else {
+                ctx.shadowBlur = 0;
+              }
+              ctx.fillText(tok.text, cursorX, y);
+              cursorX += ctx.measureText(tok.text).width;
+
+              // Slim white typing cursor right after currently revealed text
+              if (tok.showCursorAfter && cursorVisible && !isReflection) {
+                ctx.save();
+                ctx.filter = 'none';
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = c.cursor || '#ffffff';
+                const curW = Math.max(2, 2.5 * scale);
+                const curH = fontPx * 1.05;
+                ctx.fillRect(cursorX + 2 * scale, y - curH * 0.5, curW, curH);
+                ctx.restore();
+              }
+            }
+
+            ctx.restore();
+          });
+
+          ctx.restore();
+        };
+
+        // Main composition center
+        const mainCenterY = height * Math.min(0.76, Math.max(0.32, v.groupYRatio || 0.58));
+        drawCodeComposition(mainCenterY, false);
+
+        // Mirrored reflection directly beneath the text block, fading into pure black
+        if ((v.reflectionAlpha || 0) > 0.01) {
+          const reflCenterY = mainCenterY + totalBlockHeight * 0.85 + 14 * scale;
+          drawCodeComposition(reflCenterY, true);
+
+          // Vertical fade-out gradient mask over reflection into #000000
+          const gradTop = mainCenterY + totalBlockHeight * 0.35;
+          const gradBottom = Math.min(height, reflCenterY + totalBlockHeight * 0.75);
+          if (gradBottom > gradTop) {
+            const fadeGrad = ctx.createLinearGradient(0, gradTop, 0, gradBottom);
+            fadeGrad.addColorStop(0, 'rgba(0, 0, 0, 0.15)');
+            fadeGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.75)');
+            fadeGrad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+            ctx.save();
+            ctx.filter = 'none';
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = fadeGrad;
+            ctx.fillRect(0, gradTop, width, gradBottom - gradTop);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. LIVE PREVIEW LOOP (Synchronized to Master Audio Clock)
+       * ------------------------------------------------------------------- */
+      const previewCanvas = document.getElementById('lyricCanvas');
+      const previewCtx = previewCanvas.getContext('2d');
+      const previewStageWrap = document.getElementById('previewStageWrap');
+
+      function getAspectDimensions(ratioStr, baseLongSide = 1920) {
+        if (ratioStr === '16:9') {
+          return baseLongSide === 1920 ? { width: 1920, height: 1080 } : { width: 960, height: 540 };
+        }
+        if (ratioStr === '1:1') {
+          return baseLongSide === 1920 ? { width: 1080, height: 1080 } : { width: 540, height: 540 };
+        }
+        // Default 9:16
+        return baseLongSide === 1920 ? { width: 1080, height: 1920 } : { width: 540, height: 960 };
+      }
+
+      function syncPreviewCanvasSize() {
+        const ratio = state.visual.aspectRatio || '9:16';
+        if (ratio === '16:9') {
+          previewStageWrap.style.maxWidth = '560px';
+          previewStageWrap.style.aspectRatio = '16 / 9';
+        } else if (ratio === '1:1') {
+          previewStageWrap.style.maxWidth = '420px';
+          previewStageWrap.style.aspectRatio = '1 / 1';
+        } else {
+          previewStageWrap.style.maxWidth = '360px';
+          previewStageWrap.style.aspectRatio = '9 / 16';
+        }
+
+        const dims = getAspectDimensions(ratio, 1080);
+        const s = Number(state.previewScale) || 0.5;
+        previewCanvas.width = Math.max(240, Math.round(dims.width * s));
+        previewCanvas.height = Math.max(240, Math.round(dims.height * s));
+      }
+
+      function updateTransportUI() {
+        const cur = audioEl.currentTime || 0;
+        const dur = audioMeta.duration || audioEl.duration || 0;
+        document.getElementById('currentTimeDisplay').textContent = formatTime(cur);
+        document.getElementById('totalDurationDisplay').textContent = formatTime(dur);
+
+        const slider = document.getElementById('seekSlider');
+        if (dur > 0) {
+          slider.max = dur.toFixed(3);
+          if (!slider.matches(':active')) {
+            slider.value = cur.toFixed(3);
+          }
+        } else {
+          slider.max = 100;
+          slider.value = 0;
+        }
+
+        const isPlaying = !audioEl.paused && !audioEl.ended;
+        document.getElementById('playPauseIcon').textContent = isPlaying ? '⏸' : '▶';
+        document.getElementById('playPauseLabel').textContent = isPlaying ? 'Pause' : 'Play';
+
+        const sync = computeSyncStateAtTime(cur);
+        const statusEl = document.getElementById('activeLyricStatus');
+        if (sync.activeIndex >= 0) {
+          statusEl.textContent = `Line ${sync.activeIndex + 1}/${state.lyrics.length}: "${sync.activeText.slice(0, typedOrAll(sync))}"`;
+        } else {
+          statusEl.textContent = state.lyrics.length > 0 ? 'Waiting for timestamp' : 'No lyrics';
+        }
+      }
+
+      function typedOrAll(sync) {
+        return Math.max(1, sync.typedChars);
+      }
+
+      function previewLoop() {
+        if (!state.isExporting) {
+          const t = audioEl.currentTime || 0;
+          const playing = !audioEl.paused && !audioEl.ended;
+          renderLyricFrame(previewCtx, previewCanvas.width, previewCanvas.height, t, playing);
+          updateTransportUI();
+        }
+        requestAnimationFrame(previewLoop);
+      }
+
+      /* -------------------------------------------------------------------
+       * 10. AUDIO UPLOAD & TRANSPORT EVENT HANDLERS
+       * ------------------------------------------------------------------- */
+      document.getElementById('audioFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name)) {
+          showToast('Please select a supported audio file (MP3, WAV, OGG, M4A, etc.).', 'error');
+          return;
+        }
+
+        if (audioObjectUrl) {
+          URL.revokeObjectURL(audioObjectUrl);
+        }
+        audioEl.pause();
+        audioObjectUrl = URL.createObjectURL(file);
+        audioEl.src = audioObjectUrl;
+        audioMeta = {
+          name: file.name,
+          duration: 0,
+          size: file.size
+        };
+
+        document.getElementById('audioMetaBadge').textContent = `${file.name} (loading...)`;
+        document.getElementById('aiAudioStatusBox').textContent = `${file.name} — ready`;
+        document.getElementById('dashAudioName').textContent = file.name;
+        showToast(`Loaded audio: ${file.name}`, 'success');
+        scheduleAutoSave();
+      });
+
+      audioEl.addEventListener('loadedmetadata', () => {
+        audioMeta.duration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+        document.getElementById('audioMetaBadge').textContent = `${audioMeta.name} (${formatTime(audioMeta.duration)})`;
+        document.getElementById('aiAudioStatusBox').textContent = `${audioMeta.name} • ${formatTime(audioMeta.duration)}`;
+        document.getElementById('dashAudioDur').textContent = formatTime(audioMeta.duration);
+        validateLyricsTimeline();
+        updateTransportUI();
+      });
+
+      audioEl.addEventListener('seeked', () => {
+        updateTransportUI();
+      });
+
+      audioEl.addEventListener('ended', () => {
+        updateTransportUI();
+      });
+
+      document.getElementById('playPauseBtn').addEventListener('click', async () => {
+        if (!audioEl.src) {
+          showToast('Please upload an audio track first.', 'warning');
+          return;
+        }
+        ensureAudioContext();
+        if (audioEl.paused) {
+          try {
+            audioEl.playbackRate = Number(document.getElementById('speedSelect').value) || 1;
+            await audioEl.play();
+          } catch (err) {
+            showToast('Unable to start audio playback: ' + err.message, 'error');
+          }
+        } else {
+          audioEl.pause();
+        }
+        updateTransportUI();
+      });
+
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        if (!audioEl.src) return;
+        audioEl.currentTime = 0;
+        updateTransportUI();
+      });
+
+      document.getElementById('seekSlider').addEventListener('input', (e) => {
+        if (!audioEl.src) return;
+        const val = Number(e.target.value);
+        if (Number.isFinite(val)) {
+          audioEl.currentTime = val;
+          updateTransportUI();
+        }
+      });
+
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        audioEl.volume = v;
+        if (audioGainNode) {
+          audioGainNode.gain.value = v;
+        }
+      });
+
+      document.getElementById('speedSelect').addEventListener('change', (e) => {
+        const rate = Number(e.target.value) || 1;
+        audioEl.playbackRate = rate;
+      });
+
+      /* -------------------------------------------------------------------
+       * 11. CODE STYLE SELECTOR & CUSTOM TEMPLATE UI
+       * ------------------------------------------------------------------- */
+      function renderCodeStyleGrid() {
+        const grid = document.getElementById('codeStyleGrid');
+        grid.innerHTML = '';
+
+        const allOptions = [
+          ...BUILT_IN_CODE_STYLES.map(s => ({
+            id: s.id,
+            name: s.name,
+            template: s.template,
+            isCustom: false
+          })),
+          ...state.savedCustomTemplates.map((ct, idx) => ({
+            id: `saved-custom-${idx}`,
+            name: ct.name || `Custom Style ${idx + 1}`,
+            template: ct.template,
+            isCustom: true
+          }))
+        ];
+
+        // Always include active 'custom' slot if currently selected
+        if (state.visual.codeStyleId === 'custom' && !allOptions.some(o => o.template === state.visual.customTemplate)) {
+          allOptions.push({
+            id: 'custom',
+            name: state.visual.customStyleName || 'Custom Code Style',
+            template: state.visual.customTemplate,
+            isCustom: true
+          });
+        }
+
+        allOptions.forEach(opt => {
+          const isSelected = state.visual.codeStyleId === opt.id ||
+            (state.visual.codeStyleId === 'custom' && opt.template === state.visual.customTemplate && opt.name === state.visual.customStyleName);
+
+          const card = document.createElement('div');
+          card.className = `rounded-xl p-2.5 border transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+            isSelected
+              ? 'bg-cyan-500/15 border-cyan-400 shadow-sm'
+              : 'bg-slate-950/75 border-slate-800 hover:border-slate-600'
+          }`;
+
+          const sampleLyric = (state.lyrics[0] && state.lyrics[0].text) ? state.lyrics[0].text : 'Your lyric here';
+          const previewLine = opt.template.replace('{{LYRIC}}', sampleLyric);
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-white truncate">${escapeHtml(opt.name)}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-mono ${isSelected ? 'bg-cyan-400 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">
+                ${isSelected ? 'ACTIVE' : 'Select'}
+              </span>
+            </div>
+            <div class="text-[11px] font-mono text-cyan-200/90 bg-black/60 rounded-lg px-2 py-1 truncate">${escapeHtml(previewLine)}</div>
+          `;
+
+          card.addEventListener('click', () => {
+            if (opt.id.startsWith('saved-custom-')) {
+              state.visual.codeStyleId = 'custom';
+              state.visual.customStyleName = opt.name;
+              state.visual.customTemplate = opt.template;
+              document.getElementById('customStyleNameInput').value = opt.name;
+              document.getElementById('customTemplateTextarea').value = opt.template;
+            } else {
+              state.visual.codeStyleId = opt.id;
+            }
+            renderCodeStyleGrid();
+            updateDashboardStats();
+            scheduleAutoSave();
+            showToast(`Code style: ${opt.name}`, 'info');
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      document.getElementById('applyCustomTemplateBtn').addEventListener('click', () => {
+        const name = document.getElementById('customStyleNameInput').value.trim() || 'Custom Code Style';
+        const tmpl = document.getElementById('customTemplateTextarea').value;
+        if (!tmpl || !tmpl.includes('{{LYRIC}}')) {
+          showToast('Custom template must include the {{LYRIC}} placeholder.', 'error');
+          return;
+        }
+        state.visual.codeStyleId = 'custom';
+        state.visual.customStyleName = name;
+        state.visual.customTemplate = tmpl;
+
+        const existingIdx = state.savedCustomTemplates.findIndex(t => t.name === name);
+        if (existingIdx >= 0) {
+          state.savedCustomTemplates[existingIdx] = { name, template: tmpl };
+        } else {
+          state.savedCustomTemplates.push({ name, template: tmpl });
+        }
+
+        renderCodeStyleGrid();
+        updateDashboardStats();
+        scheduleAutoSave();
+        showToast(`Applied & saved custom style "${name}"`, 'success');
+      });
+
+      function resetToDefaultCodeStyle() {
+        state.visual.codeStyleId = 'async-sing';
+        state.visual.customTemplate = 'await sing("{{LYRIC}}");';
+        document.getElementById('customTemplateTextarea').value = state.visual.customTemplate;
+        renderCodeStyleGrid();
+        updateDashboardStats();
+        scheduleAutoSave();
+        showToast('Reset to default code style: await sing("{{LYRIC}}");', 'info');
+      }
+
+      function resetToReferencePreset() {
+        const currentStyleId = state.visual.codeStyleId;
+        const currentCustomName = state.visual.customStyleName;
+        const currentCustomTmpl = state.visual.customTemplate;
+        const currentSavedCustoms = state.savedCustomTemplates;
+
+        state.visual = createReferenceVisualConfig();
+        state.visual.codeStyleId = currentStyleId;
+        state.visual.customStyleName = currentCustomName;
+        state.visual.customTemplate = currentCustomTmpl;
+        state.savedCustomTemplates = currentSavedCustoms;
+
+        syncVisualControlsFromState();
+        syncPreviewCanvasSize();
+        renderCodeStyleGrid();
+        scheduleAutoSave();
+        showToast('Restored Reference Video Preset.', 'success');
+      }
+
+      document.getElementById('resetCodeStyleBtn').addEventListener('click', resetToDefaultCodeStyle);
+      document.getElementById('visualResetCodeBtn').addEventListener('click', resetToDefaultCodeStyle);
+      document.getElementById('resetReferenceBtn').addEventListener('click', resetToReferencePreset);
+      document.getElementById('visualResetRefBtn').addEventListener('click', resetToReferencePreset);
+
+      /* -------------------------------------------------------------------
+       * 12. LYRICS EDITOR, TIMESTAMPS & SEGMENT REPLAY
+       * ------------------------------------------------------------------- */
+      function renderLyricLists() {
+        const quickList = document.getElementById('studioLyricList');
+        const editorRows = document.getElementById('lyricEditorRows');
+        quickList.innerHTML = '';
+        editorRows.innerHTML = '';
+
+        if (state.lyrics.length === 0) {
+          quickList.innerHTML = `
+            <div class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400 space-y-2">
+              <div class="font-semibold text-slate-200">No lyrics synchronized yet</div>
+              <div>Paste lyrics in <span class="font-mono text-cyan-300">Lyrics &amp; Timing Editor</span> or run <span class="font-mono text-purple-300">Generate Lyrics with AI</span>.</div>
+            </div>
+          `;
+          document.getElementById('dashLyricCount').textContent = '0';
+          validateLyricsTimeline();
+          return;
+        }
+
+        document.getElementById('dashLyricCount').textContent = String(state.lyrics.length);
+
+        state.lyrics.forEach((line, idx) => {
+          // Quick list item in Studio Editor
+          const qItem = document.createElement('div');
+          qItem.className = 'flex items-center justify-between gap-2 bg-slate-950/75 hover:bg-slate-900 border border-slate-800/90 rounded-xl px-3 py-2 text-xs cursor-pointer transition';
+          qItem.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono text-cyan-400 shrink-0">[${formatTime(line.start || 0)}]</span>
+              <span class="text-slate-200 truncate">${escapeHtml(line.text || '')}</span>
+            </div>
+            <span class="text-[10px] font-mono text-slate-500 shrink-0">#${idx + 1}</span>
+          `;
+          qItem.addEventListener('click', () => {
+            if (audioEl.src) {
+              audioEl.currentTime = Math.max(0, line.start || 0);
+              updateTransportUI();
+              showToast(`Seeked to ${formatTime(line.start || 0)}`, 'info');
+            }
+          });
+          quickList.appendChild(qItem);
+
+          // Full editable row in Lyrics & Timing Editor
+          const row = document.createElement('div');
+          row.className = 'bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center gap-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-mono text-slate-500 w-6">#${idx + 1}</span>
+              <input type="number" step="0.1" min="0" value="${Number(line.start || 0).toFixed(2)}" title="Start time (sec)"
+                class="line-start w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-300" />
+              <span class="text-slate-500 text-xs">→</span>
+              <input type="number" step="0.1" min="0" value="${Number.isFinite(line.end) ? line.end.toFixed(2) : ''}" placeholder="end" title="End time (sec, optional)"
+                class="line-end w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-purple-300" />
+            </div>
+            <input type="text" value="${escapeHtml(line.text || '')}" placeholder="Lyric line text..."
+              class="line-text flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs sm:text-sm text-white" />
+            <div class="flex items-center gap-1 shrink-0 self-end sm:self-center">
+              <button type="button" class="btn-replay px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-mono" title="Replay from start">▶</button>
+              <button type="button" class="btn-up px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="Move up">↑</button>
+              <button type="button" class="btn-down px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="Move down">↓</button>
+              <button type="button" class="btn-del px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs" title="Delete">✕</button>
+            </div>
+          `;
+
+          row.querySelector('.line-start').addEventListener('change', (e) => {
+            const val = Number(e.target.value);
+            state.lyrics[idx].start = Number.isFinite(val) && val >= 0 ? val : 0;
+            validateLyricsTimeline();
+            scheduleAutoSave();
+          });
+
+          row.querySelector('.line-end').addEventListener('change', (e) => {
+            const raw = e.target.value.trim();
+            if (!raw) {
+              state.lyrics[idx].end = null;
+            } else {
+              const val = Number(raw);
+              state.lyrics[idx].end = Number.isFinite(val) && val >= 0 ? val : null;
+            }
+            validateLyricsTimeline();
+            scheduleAutoSave();
+          });
+
+          row.querySelector('.line-text').addEventListener('input', (e) => {
+            state.lyrics[idx].text = e.target.value;
+            validateLyricsTimeline();
+            scheduleAutoSave();
+          });
+
+          row.querySelector('.btn-replay').addEventListener('click', () => {
+            if (!audioEl.src) {
+              showToast('Upload audio to replay this segment.', 'warning');
+              return;
+            }
+            ensureAudioContext();
+            audioEl.currentTime = Math.max(0, state.lyrics[idx].start || 0);
+            audioEl.play().catch(() => {});
+          });
+
+          row.querySelector('.btn-up').addEventListener('click', () => {
+            if (idx === 0) return;
+            const tmp = state.lyrics[idx - 1];
+            state.lyrics[idx - 1] = state.lyrics[idx];
+            state.lyrics[idx] = tmp;
+            renderLyricLists();
+            scheduleAutoSave();
+          });
+
+          row.querySelector('.btn-down').addEventListener('click', () => {
+            if (idx >= state.lyrics.length - 1) return;
+            const tmp = state.lyrics[idx + 1];
+            state.lyrics[idx + 1] = state.lyrics[idx];
+            state.lyrics[idx] = tmp;
+            renderLyricLists();
+            scheduleAutoSave();
+          });
+
+          row.querySelector('.btn-del').addEventListener('click', () => {
+            state.lyrics.splice(idx, 1);
+            renderLyricLists();
+            scheduleAutoSave();
+          });
+
+          editorRows.appendChild(row);
+        });
+
+        validateLyricsTimeline();
+      }
+
+      document.getElementById('importBulkLyricsBtn').addEventListener('click', () => {
+        const raw = document.getElementById('bulkLyricsTextarea').value || '';
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+          showToast('Please paste at least one lyric line.', 'warning');
+          return;
+        }
+
+        const parsed = lines.map((line, i) => {
+          // Match leading [MM:SS.ms] or [SS.ms]
+          const match = line.match(/^\[(\d{1,3}:[0-5]?\d(?:\.\d{1,3})?|\d+(?:\.\d{1,3})?)\]\s*(.*)$/);
+          if (match) {
+            const start = parseTimestampInput(match[1]);
+            return {
+              id: 'l_' + Date.now() + '_' + i,
+              start: start !== null ? start : i * 3,
+              end: null,
+              text: match[2] || ''
+            };
+          }
+          const prevStart = i > 0 ? (state.lyrics[i - 1]?.start ?? (i - 1) * 3) + 3 : 0;
+          return {
+            id: 'l_' + Date.now() + '_' + i,
+            start: prevStart,
+            end: null,
+            text: line
+          };
+        });
+
+        state.lyrics = parsed;
+        renderLyricLists();
+        scheduleAutoSave();
+        showToast(`Loaded ${parsed.length} lyric lines.`, 'success');
+      });
+
+      document.getElementById('addLyricLineBtn').addEventListener('click', () => {
+        const last = state.lyrics[state.lyrics.length - 1];
+        const nextStart = last ? (Number(last.start) || 0) + 3.0 : 0;
+        state.lyrics.push({
+          id: 'l_' + Date.now() + '_' + state.lyrics.length,
+          start: Number(nextStart.toFixed(2)),
+          end: null,
+          text: ''
+        });
+        renderLyricLists();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('estimateTimingBtn').addEventListener('click', () => {
+        if (state.lyrics.length === 0) {
+          showToast('Add lyrics first before estimating timing.', 'warning');
+          return;
+        }
+        const dur = audioMeta.duration || audioEl.duration || (state.lyrics.length * 4);
+        const step = dur / state.lyrics.length;
+        state.lyrics.forEach((item, idx) => {
+          item.start = Number((idx * step).toFixed(2));
+          item.end = Number(((idx + 1) * step - 0.15).toFixed(2));
+        });
+        renderLyricLists();
+        scheduleAutoSave();
+        showToast('Applied initial even timing estimate. Please refine manually for exact vocal sync.', 'info');
+      });
+
+      document.getElementById('clearLyricsBtn').addEventListener('click', () => {
+        state.lyrics = [];
+        renderLyricLists();
+        scheduleAutoSave();
+        showToast('Cleared all lyric lines.', 'info');
+      });
+
+      /* -------------------------------------------------------------------
+       * 13. AI LYRICS TRANSCRIPTION (Real Endpoint Only — No Fake Lyrics)
+       * ------------------------------------------------------------------- */
+      document.getElementById('generateAiLyricsBtn').addEventListener('click', async () => {
+        const errBox = document.getElementById('aiErrorBox');
+        const progWrap = document.getElementById('aiProgressBarWrap');
+        const progFill = document.getElementById('aiProgressBarFill');
+        const progText = document.getElementById('aiProgressText');
+
+        errBox.classList.add('hidden');
+        errBox.textContent = '';
+
+        if (!audioEl.src || !audioMeta.name) {
+          errBox.textContent = 'Please upload an audio file (MP3 or WAV) first before running AI lyric generation.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        const endpoint = (document.getElementById('aiEndpointInput').value || state.aiEndpoint || '').trim();
+        const apiKey = (document.getElementById('aiApiKeyInput').value || state.aiApiKey || '').trim();
+        const lang = document.getElementById('aiLanguageSelect').value;
+        const vocalMode = document.getElementById('aiVocalModeSelect').value;
+
+        state.aiEndpoint = endpoint;
+        state.aiApiKey = apiKey;
+
+        if (!endpoint) {
+          errBox.innerHTML = `
+            <div class="font-bold mb-1">No AI Transcription Endpoint Configured</div>
+            <div>KATAGAKI STUDIO v2.0.1 never fabricates fake or hardcoded lyrics. To transcribe audio automatically, enter a Whisper-compatible or backend transcription endpoint URL above (and keep private API keys on a secure server/backend whenever possible). You can also paste your lyrics directly in <strong>Lyrics &amp; Timing Editor</strong>.</div>
+          `;
+          errBox.classList.remove('hidden');
+          showToast('AI endpoint not configured.', 'warning');
+          return;
+        }
+
+        try {
+          progWrap.classList.remove('hidden');
+          progFill.style.width = '20%';
+          progText.textContent = 'Preparing audio file...';
+
+          const respAudio = await fetch(audioEl.src);
+          const blob = await respAudio.blob();
+
+          const formData = new FormData();
+          formData.append('file', blob, audioMeta.name || 'audio.mp3');
+          formData.append('language', lang);
+          formData.append('vocal_mode', vocalMode);
+
+          progFill.style.width = '55%';
+          progText.textContent = 'Uploading & transcribing with speech recognition service...';
+
+          const headers = {};
+          if (apiKey) {
+            headers['Authorization'] = `Bearer ${apiKey}`;
+          }
+
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: formData
+          });
+
+          if (!res.ok) {
+            throw new Error(`Transcription server responded with HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          progFill.style.width = '90%';
+          progText.textContent = 'Formatting detected lines & timestamps...';
+
+          const parsedLines = [];
+          if (Array.isArray(data.segments) && data.segments.length > 0) {
+            data.segments.forEach((seg, idx) => {
+              const text = String(seg.text || '').trim();
+              if (!text) return;
+              parsedLines.push({
+                id: 'ai_' + Date.now() + '_' + idx,
+                start: Number.isFinite(Number(seg.start)) ? Number(seg.start) : idx * 3,
+                end: Number.isFinite(Number(seg.end)) ? Number(seg.end) : null,
+                text
+              });
+            });
+          } else if (typeof data.text === 'string' && data.text.trim()) {
+            const rawLines = data.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            rawLines.forEach((text, idx) => {
+              parsedLines.push({
+                id: 'ai_' + Date.now() + '_' + idx,
+                start: idx * 3.5,
+                end: null,
+                text
+              });
+            });
+          }
+
+          if (parsedLines.length === 0) {
+            throw new Error('Transcription response contained no recognizable lyric text.');
+          }
+
+          state.lyrics = parsedLines;
+          renderLyricLists();
+          scheduleAutoSave();
+
+          progFill.style.width = '100%';
+          progText.textContent = `Completed: ${parsedLines.length} lines extracted.`;
+          showToast(`AI extracted ${parsedLines.length} lyric lines.`, 'success');
+        } catch (err) {
+          progFill.style.width = '0%';
+          progText.textContent = 'Transcription failed';
+          errBox.textContent = `AI Transcription Error: ${err.message}. Check endpoint CORS/URL or edit lyrics manually.`;
+          errBox.classList.remove('hidden');
+          showToast('AI transcription failed.', 'error');
+        }
+      });
+
+      /* -------------------------------------------------------------------
+       * 14. VISUAL CUSTOMIZATION BINDINGS
+       * ------------------------------------------------------------------- */
+      function syncVisualControlsFromState() {
+        const v = state.visual;
+        document.getElementById('cfgFontFamily').value = v.fontFamily;
+        document.getElementById('cfgFontSize').value = v.fontSize;
+        document.getElementById('valFontSize').textContent = `${v.fontSize}px`;
+        document.getElementById('cfgLineHeight').value = v.lineHeight;
+        document.getElementById('valLineHeight').textContent = `${Number(v.lineHeight).toFixed(2)}x`;
+        document.getElementById('cfgVisibleLines').value = v.visibleSurrounding;
+        document.getElementById('valVisibleLines').textContent = `${v.visibleSurrounding} each side`;
+        document.getElementById('cfgGroupY').value = Math.round((v.groupYRatio || 0.58) * 100);
+        document.getElementById('valGroupY').textContent = `${Math.round((v.groupYRatio || 0.58) * 100)}%`;
+
+        document.getElementById('cfgRotation').value = v.rotationDeg;
+        document.getElementById('valRotation').textContent = `${v.rotationDeg}°`;
+        document.getElementById('cfgSkewX').value = v.skewXDeg;
+        document.getElementById('valSkewX').textContent = `${v.skewXDeg}°`;
+        document.getElementById('cfgHighlightAlpha').value = v.highlightAlpha;
+        document.getElementById('valHighlightAlpha').textContent = `${Math.round((v.highlightAlpha || 0) * 100)}%`;
+        document.getElementById('cfgTypingSpeed').value = v.typingSpeed;
+        document.getElementById('valTypingSpeed').textContent = `${v.typingSpeed} cps`;
+        document.getElementById('cfgShowCursor').checked = Boolean(v.showCursor);
+
+        document.getElementById('cfgBlur').value = v.blurPx;
+        document.getElementById('valBlur').textContent = `${v.blurPx}px`;
+        document.getElementById('cfgGlow').value = v.glowPx;
+        document.getElementById('valGlow').textContent = `${v.glowPx}px`;
+        document.getElementById('cfgReflectionAlpha').value = v.reflectionAlpha;
+        document.getElementById('valReflectionAlpha').textContent = `${Math.round((v.reflectionAlpha || 0) * 100)}%`;
+
+        document.getElementById('cfgColKeyword').value = v.colors.keyword;
+        document.getElementById('cfgColFunc').value = v.colors.func;
+        document.getElementById('cfgColString').value = v.colors.string;
+
+        document.getElementById('previewAspectSelect').value = v.aspectRatio || '9:16';
+        document.getElementById('exportRatioSelect').value = v.aspectRatio || '9:16';
+        document.getElementById('customStyleNameInput').value = v.customStyleName || '';
+        document.getElementById('customTemplateTextarea').value = v.customTemplate || 'await sing("{{LYRIC}}");';
+      }
+
+      function bindVisualInputs() {
+        const bind = (id, fn) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            fn(e.target);
+            syncVisualControlsFromState();
+            scheduleAutoSave();
+          });
+        };
+
+        bind('cfgFontFamily', el => { state.visual.fontFamily = el.value; });
+        bind('cfgFontSize', el => { state.visual.fontSize = Number(el.value); });
+        bind('cfgLineHeight', el => { state.visual.lineHeight = Number(el.value); });
+        bind('cfgVisibleLines', el => { state.visual.visibleSurrounding = Number(el.value); });
+        bind('cfgGroupY', el => { state.visual.groupYRatio = Number(el.value) / 100; });
+        bind('cfgRotation', el => { state.visual.rotationDeg = Number(el.value); });
+        bind('cfgSkewX', el => { state.visual.skewXDeg = Number(el.value); });
+        bind('cfgHighlightAlpha', el => { state.visual.highlightAlpha = Number(el.value); });
+        bind('cfgTypingSpeed', el => { state.visual.typingSpeed = Number(el.value); });
+        bind('cfgShowCursor', el => { state.visual.showCursor = el.checked; });
+        bind('cfgBlur', el => { state.visual.blurPx = Number(el.value); });
+        bind('cfgGlow', el => { state.visual.glowPx = Number(el.value); });
+        bind('cfgReflectionAlpha', el => { state.visual.reflectionAlpha = Number(el.value); });
+        bind('cfgColKeyword', el => { state.visual.colors.keyword = el.value; });
+        bind('cfgColFunc', el => { state.visual.colors.func = el.value; });
+        bind('cfgColString', el => { state.visual.colors.string = el.value; });
+
+        document.getElementById('previewAspectSelect').addEventListener('change', (e) => {
+          state.visual.aspectRatio = e.target.value;
+          document.getElementById('exportRatioSelect').value = e.target.value;
+          syncPreviewCanvasSize();
+          scheduleAutoSave();
+        });
+
+        document.getElementById('exportRatioSelect').addEventListener('change', (e) => {
+          state.visual.aspectRatio = e.target.value;
+          document.getElementById('previewAspectSelect').value = e.target.value;
+          syncPreviewCanvasSize();
+          scheduleAutoSave();
+        });
+
+        document.getElementById('previewScaleSelect').addEventListener('change', (e) => {
+          state.previewScale = Number(e.target.value) || 0.5;
+          syncPreviewCanvasSize();
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * 15. REAL VIDEO EXPORT (Canvas + Web Audio MediaStreamDestination + MediaRecorder)
+       * ------------------------------------------------------------------- */
+      function pickSupportedMimeType(preferred) {
+        if (typeof MediaRecorder === 'undefined') return '';
+        if (preferred && preferred !== 'auto') {
+          return MediaRecorder.isTypeSupported(preferred) ? preferred : '';
+        }
+        const candidates = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+          'video/mp4'
+        ];
+        for (const c of candidates) {
+          if (MediaRecorder.isTypeSupported(c)) return c;
+        }
+        return '';
+      }
+
+      document.getElementById('startExportBtn').addEventListener('click', async () => {
+        const errBox = document.getElementById('exportErrorBox');
+        const resBox = document.getElementById('exportResultBox');
+        const statusEl = document.getElementById('exportStatusLabel');
+        const progBar = document.getElementById('exportProgressBar');
+        const startBtn = document.getElementById('startExportBtn');
+        const cancelBtn = document.getElementById('cancelExportBtn');
+
+        errBox.classList.add('hidden');
+        errBox.textContent = '';
+        resBox.classList.add('hidden');
+
+        if (!audioEl.src) {
+          errBox.textContent = 'Please upload an audio file before exporting a lyric video.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        const duration = audioMeta.duration || audioEl.duration;
+        if (!Number.isFinite(duration) || duration <= 0) {
+          errBox.textContent = 'Audio duration is not ready yet. Please wait for metadata to load.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        const preferredMime = document.getElementById('exportMimeSelect').value;
+        const mimeType = pickSupportedMimeType(preferredMime);
+        if (!mimeType) {
+          errBox.textContent = 'Selected video container/codec is not supported by this browser. Try "Auto Best Supported" or WebM.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        const ratio = document.getElementById('exportRatioSelect').value || state.visual.aspectRatio || '9:16';
+        const fps = Math.max(15, Math.min(60, Number(document.getElementById('exportFpsSelect').value) || 30));
+        const dims = getAspectDimensions(ratio, 1920);
+
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = dims.width;
+        exportCanvas.height = dims.height;
+        const exportCtx = exportCanvas.getContext('2d');
+
+        try {
+          state.isExporting = true;
+          startBtn.disabled = true;
+          cancelBtn.disabled = false;
+
+          const ctxAudio = ensureAudioContext();
+          const canvasStream = exportCanvas.captureStream(fps);
+          const combinedTracks = [...canvasStream.getVideoTracks()];
+
+          let destNode = null;
+          if (ctxAudio && audioGainNode) {
+            destNode = ctxAudio.createMediaStreamDestination();
+            audioGainNode.connect(destNode);
+            combinedTracks.push(...destNode.stream.getAudioTracks());
+          }
+
+          const stream = new MediaStream(combinedTracks);
+          const recorder = new MediaRecorder(stream, { mimeType });
+          const chunks = [];
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+              chunks.push(ev.data);
+            }
+          };
+
+          let cancelled = false;
+          cancelBtn.onclick = () => {
+            cancelled = true;
+            if (recorder.state !== 'inactive') recorder.stop();
+          };
+
+          const exportDonePromise = new Promise((resolve, reject) => {
+            recorder.onstop = () => {
+              if (destNode && audioGainNode) {
+                try { audioGainNode.disconnect(destNode); } catch (e) {}
+              }
+              if (cancelled) {
+                reject(new Error('Export cancelled by user.'));
+                return;
+              }
+              const blob = new Blob(chunks, { type: mimeType });
+              resolve(blob);
+            };
+            recorder.onerror = (ev) => reject(new Error(ev.error?.message || 'MediaRecorder error'));
+          });
+
+          audioEl.pause();
+          audioEl.currentTime = 0;
+          audioEl.playbackRate = 1;
+          recorder.start(250);
+          await audioEl.play();
+
+          statusEl.textContent = `Rendering ${dims.width}×${dims.height} @ ${fps}fps...`;
+
+          await new Promise((resolveRender) => {
+            const stepFrame = () => {
+              if (cancelled || audioEl.ended || audioEl.currentTime >= duration) {
+                resolveRender();
+                return;
+              }
+              const nowT = audioEl.currentTime;
+              renderLyricFrame(exportCtx, exportCanvas.width, exportCanvas.height, nowT, true);
+              const pct = Math.min(100, Math.round((nowT / duration) * 100));
+              progBar.style.width = `${pct}%`;
+              statusEl.textContent = `Rendering: ${pct}% (${formatTime(nowT)} / ${formatTime(duration)})`;
+              requestAnimationFrame(stepFrame);
+            };
+            requestAnimationFrame(stepFrame);
+          });
+
+          audioEl.pause();
+          if (recorder.state !== 'inactive') {
+            recorder.stop();
+          }
+
+          const finalBlob = await exportDonePromise;
+          const videoUrl = URL.createObjectURL(finalBlob);
+          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+          const videoPlayer = document.getElementById('exportedVideoPlayer');
+          videoPlayer.src = videoUrl;
+          const dlLink = document.getElementById('downloadExportLink');
+          dlLink.href = videoUrl;
+          dlLink.download = `${sanitizeFilename(state.projectName || 'katagaki-lyric-video')}.${ext}`;
+
+          progBar.style.width = '100%';
+          statusEl.textContent = 'Export complete!';
+          resBox.classList.remove('hidden');
+          showToast('Video exported successfully!', 'success');
+        } catch (err) {
+          errBox.textContent = `Export failed: ${err.message}`;
+          errBox.classList.remove('hidden');
+          statusEl.textContent = 'Export stopped';
+          showToast(err.message, 'error');
+        } finally {
+          state.isExporting = false;
+          startBtn.disabled = false;
+          cancelBtn.disabled = true;
+        }
+      });
+
+      function sanitizeFilename(name) {
+        return name.toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'katagaki-lyric-video';
+      }
+
+      /* -------------------------------------------------------------------
+       * 16. PROJECT PERSISTENCE (localStorage + JSON Export/Import)
+       * ------------------------------------------------------------------- */
+      const STORAGE_KEY = 'KATAGAKI_STUDIO_V201_STATE';
+
+      function buildProjectSnapshot() {
+        return {
+          id: state.projectId,
+          name: state.projectName,
+          updatedAt: new Date().toISOString(),
+          audioName: audioMeta.name || '',
+          audioDuration: audioMeta.duration || 0,
+          lyrics: JSON.parse(JSON.stringify(state.lyrics)),
+          visual: JSON.parse(JSON.stringify(state.visual)),
+          savedCustomTemplates: JSON.parse(JSON.stringify(state.savedCustomTemplates))
+        };
+      }
+
+      function saveCurrentProject(silent = false) {
+        try {
+          state.projectName = document.getElementById('headerProjectName').value.trim() || 'Untitled Lyric Project';
+          const snap = buildProjectSnapshot();
+          const idx = state.projects.findIndex(p => p.id === snap.id);
+          if (idx >= 0) {
+            state.projects[idx] = snap;
+          } else {
+            state.projects.unshift(snap);
+          }
+          persistAllToStorage();
+          renderProjectsView();
+          updateDashboardStats();
+          if (!silent) showToast(`Saved project "${state.projectName}"`, 'success');
+        } catch (e) {
+          if (!silent) showToast('Could not save project: ' + e.message, 'error');
+        }
+      }
+
+      let saveTimer = null;
+      function scheduleAutoSave() {
+        if (!state.autoSave) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          saveCurrentProject(true);
+        }, 500);
+      }
+
+      function persistAllToStorage() {
+        try {
+          const payload = {
+            activeProjectId: state.projectId,
+            projects: state.projects.slice(0, 30),
+            licenseTerms: state.licenseTerms,
+            autoSave: state.autoSave,
+            aiEndpoint: state.aiEndpoint
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+          // Storage quota fallback
+        }
+      }
+
+      function loadAllFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.projects)) state.projects = data.projects;
+          if (typeof data.licenseTerms === 'string') state.licenseTerms = data.licenseTerms;
+          if (typeof data.autoSave === 'boolean') state.autoSave = data.autoSave;
+          if (typeof data.aiEndpoint === 'string') state.aiEndpoint = data.aiEndpoint;
+
+          if (data.activeProjectId && state.projects.length > 0) {
+            const active = state.projects.find(p => p.id === data.activeProjectId) || state.projects[0];
+            loadProjectSnapshot(active, true);
+          }
+        } catch (e) {
+          // Ignore corrupt storage
+        }
+      }
+
+      function loadProjectSnapshot(proj, silent = false) {
+        state.projectId = proj.id || ('proj_' + Date.now());
+        state.projectName = proj.name || 'Untitled Lyric Project';
+        state.lyrics = Array.isArray(proj.lyrics) ? JSON.parse(JSON.stringify(proj.lyrics)) : [];
+        state.visual = Object.assign(createReferenceVisualConfig(), proj.visual ? JSON.parse(JSON.stringify(proj.visual)) : {});
+        if (proj.visual && proj.visual.colors) {
+          state.visual.colors = Object.assign(createReferenceVisualConfig().colors, proj.visual.colors);
+        }
+        state.savedCustomTemplates = Array.isArray(proj.savedCustomTemplates) ? JSON.parse(JSON.stringify(proj.savedCustomTemplates)) : [];
+
+        document.getElementById('headerProjectName').value = state.projectName;
+        syncVisualControlsFromState();
+        syncPreviewCanvasSize();
+        renderCodeStyleGrid();
+        renderLyricLists();
+        updateDashboardStats();
+        if (!silent) showToast(`Opened project "${state.projectName}"`, 'info');
+      }
+
+      function createNewProject() {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        state.projectId = 'proj_' + Date.now();
+        state.projectName = 'Untitled Lyric Project';
+        state.lyrics = [];
+        state.visual = createReferenceVisualConfig();
+        document.getElementById('headerProjectName').value = state.projectName;
+        syncVisualControlsFromState();
+        syncPreviewCanvasSize();
+        renderCodeStyleGrid();
+        renderLyricLists();
+        updateDashboardStats();
+        showToast('Created new project.', 'success');
+      }
+
+      function renderProjectsView() {
+        const grid = document.getElementById('projectsListGrid');
+        const dashRecent = document.getElementById('dashRecentProjects');
+        grid.innerHTML = '';
+        dashRecent.innerHTML = '';
+
+        document.getElementById('dashSavedCount').textContent = String(state.projects.length);
+
+        if (state.projects.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-4">No saved projects yet. Click Save to store your current project.</div>`;
+          dashRecent.innerHTML = `<div class="col-span-full text-xs text-slate-400">No recent projects saved yet.</div>`;
+          return;
+        }
+
+        state.projects.forEach((proj, idx) => {
+          const card = document.createElement('div');
+          card.className = 'bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-3';
+          card.innerHTML = `
+            <div>
+              <div class="font-bold text-sm text-white truncate">${escapeHtml(proj.name || 'Untitled')}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${(proj.lyrics || []).length} lyric lines • ${escapeHtml(proj.audioName || 'No audio file stored')}</div>
+              <div class="text-[10px] font-mono text-slate-500 mt-1">Updated: ${new Date(proj.updatedAt || Date.now()).toLocaleString()}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" class="btn-open px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30">Open</button>
+              <button type="button" class="btn-del px-2.5 py-1.5 rounded-lg text-xs bg-rose-950/70 text-rose-300 hover:bg-rose-900">Delete</button>
+            </div>
+          `;
+          card.querySelector('.btn-open').addEventListener('click', () => {
+            loadProjectSnapshot(proj);
+            switchView('editor');
+          });
+          card.querySelector('.btn-del').addEventListener('click', () => {
+            state.projects.splice(idx, 1);
+            persistAllToStorage();
+            renderProjectsView();
+            updateDashboardStats();
+            showToast('Deleted project.', 'info');
+          });
+          grid.appendChild(card);
+
+          if (idx < 3) {
+            const dCard = document.createElement('div');
+            dCard.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-2';
+            dCard.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${escapeHtml(proj.name || 'Untitled')}</div>
+                <div class="text-[11px] text-slate-400">${(proj.lyrics || []).length} lines</div>
+              </div>
+              <button type="button" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300">Open</button>
+            `;
+            dCard.querySelector('button').addEventListener('click', () => {
+              loadProjectSnapshot(proj);
+              switchView('editor');
+            });
+            dashRecent.appendChild(dCard);
+          }
+        });
+      }
+
+      function updateDashboardStats() {
+        document.getElementById('dashCodeStyle').textContent = getActiveCodeStyleLabel();
+        document.getElementById('dashLyricCount').textContent = String(state.lyrics.length);
+        document.getElementById('dashSavedCount').textContent = String(state.projects.length);
+        if (audioMeta.name) {
+          document.getElementById('dashAudioName').textContent = audioMeta.name;
+          document.getElementById('dashAudioDur').textContent = formatTime(audioMeta.duration || 0);
+        }
+      }
+
+      document.getElementById('headerSaveBtn').addEventListener('click', () => saveCurrentProject(false));
+      document.getElementById('dashNewProjectBtn').addEventListener('click', () => { createNewProject(); switchView('editor'); });
+      document.getElementById('projNewBtn').addEventListener('click', () => { createNewProject(); switchView('editor'); });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const snap = buildProjectSnapshot();
+        const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${sanitizeFilename(state.projectName)}-katagaki-v2.0.1.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported project JSON.', 'success');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            parsed.id = 'proj_' + Date.now();
+            loadProjectSnapshot(parsed);
+            saveCurrentProject(true);
+            showToast('Imported project JSON.', 'success');
+          } catch (err) {
+            showToast('Invalid project JSON file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      /* -------------------------------------------------------------------
+       * 17. NAVIGATION, MOBILE DRAWER & LICENSE / SETTINGS BINDINGS
+       * ------------------------------------------------------------------- */
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+        if (sidebar.classList.contains('-translate-x-full')) openMobileSidebar();
+        else closeMobileSidebar();
+      });
+      backdrop.addEventListener('click', closeMobileSidebar);
+
+      function switchView(viewName) {
+        state.activeView = viewName;
+        document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+        const target = document.getElementById(`view-${viewName}`);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.getAttribute('data-nav') === viewName;
+          btn.className = active
+            ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-blue-600/20 text-cyan-300 border border-cyan-500/30 transition text-left'
+            : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition text-left';
+        });
+
+        closeMobileSidebar();
+      }
+
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', () => {
+          const v = el.getAttribute('data-nav');
+          if (v) switchView(v);
+        });
+      });
+
+      document.getElementById('quickAiBtn').addEventListener('click', () => switchView('ai-lyrics'));
+
+      document.getElementById('saveLicenseTermsBtn').addEventListener('click', () => {
+        state.licenseTerms = document.getElementById('editableLicenseTerms').value;
+        persistAllToStorage();
+        showToast('Saved license terms.', 'success');
+      });
+
+      document.getElementById('cfgAutoSave').addEventListener('change', (e) => {
+        state.autoSave = e.target.checked;
+        persistAllToStorage();
+      });
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* -------------------------------------------------------------------
+       * 18. INITIALIZATION
+       * ------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        loadAllFromStorage();
+        document.getElementById('editableLicenseTerms').value = state.licenseTerms;
+        document.getElementById('cfgAutoSave').checked = state.autoSave;
+        document.getElementById('aiEndpointInput').value = state.aiEndpoint;
+        syncVisualControlsFromState();
+        syncPreviewCanvasSize();
+        renderCodeStyleGrid();
+        renderLyricLists();
+        renderProjectsView();
+        updateDashboardStats();
+        switchView('editor');
+        requestAnimationFrame(previewLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
